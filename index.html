@@ -304,8 +304,8 @@
   <!-- Leaderboard Modal -->
   <div id="overlay-leaderboard" class="fixed inset-0 z-40 hidden flex-col items-center justify-center bg-[#0a0d10]/90 backdrop-blur-sm p-6 text-center">
     <div class="w-full max-w-md bg-[#121821] border border-white/15 rounded-xl p-5 shadow-2xl">
-      <h2 class="font-condensed text-3xl tracking-widest text-[#f4f2ea] mb-1">🏆 LEADERBOARD</h2>
-      <p class="text-[11px] text-white/50 mb-4">Melhores pontuações registadas neste dispositivo</p>
+      <h2 class="font-condensed text-3xl tracking-widest text-[#f4f2ea] mb-1">🏆 LEADERBOARD GLOBAL</h2>
+      <p class="text-[11px] text-white/50 mb-4">Melhores pontuações online em tempo real 🌍</p>
       <div id="modal-leaderboard" class="space-y-1.5 text-xs text-left max-h-64 overflow-y-auto mb-5"></div>
       <button id="btn-close-lb" class="btn-deploy px-8 py-2 rounded font-condensed text-lg tracking-widest text-white uppercase cursor-pointer">
         FECHAR
@@ -1079,28 +1079,62 @@
     updateHUD();
   }
 
-  function getLeaderboard() {
+  const FIREBASE_LB_URL = 'https://merdasdotiago-oruifodeistotudo-default-rtdb.europe-west1.firebasedatabase.app/leaderboard.json';
+
+  function getLocalLeaderboard() {
     try {
       return JSON.parse(localStorage.getItem('merdasTiagoLeaderboard') || '[]');
     } catch { return []; }
   }
 
-  function saveToLeaderboard(name, score, kills, wave) {
-    const lb = getLeaderboard();
-    const entry = { name: name || 'Anónimo', score, kills, wave, ts: Date.now() };
-    lb.push(entry);
-    lb.sort((a, b) => b.score - a.score || b.kills - a.kills);
-    const top = lb.slice(0, 10);
-    localStorage.setItem('merdasTiagoLeaderboard', JSON.stringify(top));
-    return { top, ts: entry.ts };
+  async function fetchGlobalLeaderboard() {
+    try {
+      const res = await fetch(FIREBASE_LB_URL, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data) return [];
+      const list = Object.values(data).filter(r => r && typeof r.score === 'number');
+      list.sort((a, b) => b.score - a.score || (b.kills || 0) - (a.kills || 0));
+      const top = list.slice(0, 15);
+      localStorage.setItem('merdasTiagoLeaderboard', JSON.stringify(top));
+      return top;
+    } catch {
+      return getLocalLeaderboard();
+    }
   }
 
-  function renderLeaderboardInto(elId, highlightTs = null) {
+  async function saveToLeaderboard(name, score, kills, wave) {
+    const entry = {
+      name: (name || 'Anónimo').slice(0, 16),
+      score: Math.max(0, Math.floor(score)),
+      kills: Math.max(0, Math.floor(kills)),
+      wave: Math.max(1, Math.floor(wave)),
+      ts: Date.now()
+    };
+    // Save locally immediately
+    const local = getLocalLeaderboard();
+    local.push(entry);
+    local.sort((a, b) => b.score - a.score || b.kills - a.kills);
+    localStorage.setItem('merdasTiagoLeaderboard', JSON.stringify(local.slice(0, 15)));
+
+    // Push to Firebase Realtime Database
+    try {
+      await fetch(FIREBASE_LB_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(entry)
+      });
+    } catch {}
+    return entry.ts;
+  }
+
+  async function renderLeaderboardInto(elId, highlightTs = null) {
     const el = document.getElementById(elId);
     if (!el) return;
-    const lb = getLeaderboard();
+    el.innerHTML = '<div class="text-center text-white/45 py-4">A carregar ranking global...</div>';
+    const lb = await fetchGlobalLeaderboard();
     if (!lb.length) {
-      el.innerHTML = '<div class="text-center text-white/45 py-4">Ainda sem pontuações. Joga a primeira ronda!</div>';
+      el.innerHTML = '<div class="text-center text-white/45 py-4">Ainda sem pontuações. Sê o primeiro a entrar no ranking!</div>';
       return;
     }
     el.innerHTML = lb.map((r, i) => {
@@ -1120,23 +1154,23 @@
     }).join('');
   }
 
-  function endGame() {
+  async function endGame() {
     STATE.mode = 'gameover';
     if (document.pointerLockElement) document.exitPointerLock();
     if (STATE.kills > STATE.bestKills) {
       STATE.bestKills = STATE.kills;
       localStorage.setItem('pinkRainBest', String(STATE.bestKills));
     }
-    const uname = (document.getElementById('input-username')?.value || localStorage.getItem('merdasTiagoUser') || 'Anónimo').trim();
-    const { ts } = saveToLeaderboard(uname, STATE.score, STATE.kills, STATE.wave);
-    renderLeaderboardInto('go-leaderboard', ts);
-
     document.getElementById('hud').classList.add('hidden');
     document.getElementById('go-wave').textContent = String(STATE.wave).padStart(2, '0');
     document.getElementById('go-kills').textContent = STATE.kills;
     document.getElementById('go-score').textContent = STATE.score;
     document.getElementById('overlay-gameover').classList.remove('hidden');
     document.getElementById('overlay-gameover').classList.add('flex');
+
+    const uname = (document.getElementById('input-username')?.value || localStorage.getItem('merdasTiagoUser') || 'Anónimo').trim();
+    const ts = await saveToLeaderboard(uname, STATE.score, STATE.kills, STATE.wave);
+    renderLeaderboardInto('go-leaderboard', ts);
   }
 
   // ==================== 3D RENDERER (Raycaster + 3D Sprites + Viewmodel) ====================
