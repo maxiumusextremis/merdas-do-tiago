@@ -144,10 +144,10 @@
 
   <!-- Title / Start Overlay -->
   <div id="overlay-start" class="fixed inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-[#0a0d10]/65 via-[#0a0d10]/55 to-[#0a0d10]/85 p-6 text-center">
-    <div class="mb-2 flex items-center gap-3 text-xs tracking-[0.35em] text-[#cbd5e1]/75 uppercase">
-      <span>QUARANTINE ZONE</span>
+    <div class="mb-2 flex items-center gap-3 text-xs tracking-[0.3em] text-[#cbd5e1]/80 uppercase">
+      <span>ELAS ANDAM LOUCAS</span>
       <span class="w-1.5 h-1.5 rounded-full bg-[#ff3b7f]"></span>
-      <span>OLD QUARTER</span>
+      <span>SOBREVIVE AO ATAQUE</span>
     </div>
     <h1 class="font-condensed text-5xl sm:text-7xl tracking-tight leading-none italic drop-shadow-[0_6px_24px_rgba(0,0,0,0.8)]">
       <span class="text-[#f4f2e9]">MERDAS DO</span>
@@ -158,14 +158,14 @@
       <div class="text-sm sm:text-base tracking-[0.22em] text-[#efdfcc] font-semibold uppercase">O Rui fode isto tudo</div>
       <div class="w-10 h-[1px] bg-[#efdfcc]/45"></div>
     </div>
-    <div class="text-xs sm:text-sm italic tracking-wider text-[#ff79a8]/90 mb-6">
+    <div class="text-xs sm:text-sm italic tracking-wider text-[#ff79a8]/90 mb-5">
       Uma merecida homenagem ao Rui
     </div>
-    <p class="max-w-md text-xs sm:text-sm text-[#cbd5e1] mb-7 leading-relaxed">
-      Sobrevive às ondas de infetados no bairro antigo sob tempestade. Em vez de balas, atira <span class="text-[#ff79a8] font-semibold">dildos giratórios</span> de silicone com física de arco e acerta na cabeça para dano crítico.
+    <p class="max-w-lg text-xs sm:text-sm text-[#cbd5e1] mb-7 leading-relaxed">
+      Um jogo em que tens que sobreviver a vagas de mulheres loucas por te comer. O ano é 2056, um vírus espalhou-se pela Terra e transformou as mulheres para sempre: Ficaram com a cabeça no pipi e o pipi na cabeça. Em vez de balas, atira <span class="text-[#ff79a8] font-semibold">dildos giratórios</span> de silicone para as exterminar e salvar o Mundo.
     </p>
     <button id="btn-deploy" class="btn-deploy px-10 py-3.5 rounded font-condensed text-2xl tracking-[0.18em] text-white uppercase cursor-pointer">
-      DEPLOY
+      COMEÇAR
     </button>
     <div class="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1.5 text-xs text-white/60">
       <div><span class="text-white font-semibold">WASD</span> Mover</div>
@@ -547,6 +547,7 @@
   let pointerLocked = false;
   let dragging = false;
   let lastDragX = 0;
+  let lastDragY = 0;
 
   // Init rain particles
   for (let i = 0; i < 160; i++) {
@@ -674,7 +675,7 @@
       z: 0.56,
       vx: Math.cos(ang) * speed,
       vy: Math.sin(ang) * speed,
-      vz: player.ads ? 0.85 : 1.15,
+      vz: (player.ads ? 0.85 : 1.15) + (player.pitch / (canvas.height || 600)) * 14,
       spin: 0,
       life: 2.2,
       color: ['#ff3b7f', '#ff5ec4', '#d946ef', '#ff2a6d'][Math.floor(Math.random() * 4)]
@@ -992,7 +993,7 @@
     const w = canvas.width, h = canvas.height;
     const halfH = h / 2;
     const bobOffset = Math.sin(player.bob) * (player.speed > 0 ? 5 : 0);
-    const horizon = halfH + bobOffset;
+    const horizon = halfH + bobOffset + player.pitch;
     const fov = player.ads ? Math.PI / 3.9 : Math.PI / 2.85;
     const halfFov = fov / 2;
     const flashBoost = STATE.lightning * 0.45;
@@ -1161,39 +1162,51 @@
     ctx.ellipse(0, footY, w * 0.55, w * 0.16, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const dressCol = e.hitFlash > 0 ? '#ff6b9d' : (e.isRunner ? '#6b1d3a' : ['#3d263a', '#263442', '#4a252c'][e.style]);
-    const skinCol = e.hitFlash > 0 ? '#ffd1e3' : '#9aa89b';
+    const bikiniCol = e.hitFlash > 0 ? '#ffffff' : (e.isRunner ? '#ff2a6d' : ['#ff3b7f', '#2ee6cc', '#f59e0b'][e.style]);
+    const skinCol = e.hitFlash > 0 ? '#ffd1e3' : '#d8a68e';
 
     // Legs & Boots (female silhouette)
     const legLift = Math.sin(e.walkPhase) * h * 0.05;
     ctx.fillStyle = skinCol;
-    ctx.fillRect(-w * 0.24, footY - h * 0.36 + legLift, w * 0.16, h * 0.22);
-    ctx.fillRect(w * 0.08, footY - h * 0.36 - legLift, w * 0.16, h * 0.22);
+    ctx.fillRect(-w * 0.24, footY - h * 0.39 + legLift, w * 0.16, h * 0.25);
+    ctx.fillRect(w * 0.08, footY - h * 0.39 - legLift, w * 0.16, h * 0.25);
     // High boots
     ctx.fillStyle = '#14181f';
-    ctx.fillRect(-w * 0.26, footY - h * 0.18 + legLift, w * 0.19, h * 0.18);
-    ctx.fillRect(w * 0.07, footY - h * 0.18 - legLift, w * 0.19, h * 0.18);
+    ctx.fillRect(-w * 0.26, footY - h * 0.16 + legLift, w * 0.19, h * 0.16);
+    ctx.fillRect(w * 0.07, footY - h * 0.16 - legLift, w * 0.19, h * 0.16);
 
-    // Dress / Fitted Torso + Flared Skirt
-    ctx.fillStyle = dressCol;
+    // Hourglass torso (skin)
+    ctx.fillStyle = skinCol;
     ctx.beginPath();
-    ctx.moveTo(-w * 0.32, topY + h * 0.25);
-    ctx.lineTo(w * 0.32, topY + h * 0.25);
-    ctx.lineTo(w * 0.22, topY + h * 0.44);
-    ctx.lineTo(w * 0.46, footY - h * 0.31);
-    ctx.lineTo(-w * 0.46, footY - h * 0.31);
-    ctx.lineTo(-w * 0.22, topY + h * 0.44);
+    ctx.moveTo(-w * 0.30, topY + h * 0.25);
+    ctx.lineTo(w * 0.30, topY + h * 0.25);
+    ctx.lineTo(w * 0.20, topY + h * 0.46);
+    ctx.lineTo(w * 0.32, footY - h * 0.37);
+    ctx.lineTo(-w * 0.32, footY - h * 0.37);
+    ctx.lineTo(-w * 0.20, topY + h * 0.46);
     ctx.closePath();
     ctx.fill();
 
-    // Belt accent
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.fillRect(-w * 0.24, topY + h * 0.42, w * 0.48, h * 0.04);
+    // Bikini top
+    ctx.fillStyle = bikiniCol;
+    ctx.fillRect(-w * 0.29, topY + h * 0.30, w * 0.58, h * 0.10);
+    // Bikini straps
+    ctx.fillRect(-w * 0.22, topY + h * 0.25, w * 0.06, h * 0.06);
+    ctx.fillRect(w * 0.16, topY + h * 0.25, w * 0.06, h * 0.06);
+
+    // Bikini bottoms
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.31, footY - h * 0.44);
+    ctx.lineTo(w * 0.31, footY - h * 0.44);
+    ctx.lineTo(w * 0.10, footY - h * 0.35);
+    ctx.lineTo(-w * 0.10, footY - h * 0.35);
+    ctx.closePath();
+    ctx.fill();
 
     // Reaching arms (slimmer)
     ctx.fillStyle = skinCol;
-    ctx.fillRect(-w * 0.46, topY + h * 0.27, w * 0.14, h * 0.28);
-    ctx.fillRect(w * 0.32, topY + h * 0.27, w * 0.14, h * 0.28);
+    ctx.fillRect(-w * 0.44, topY + h * 0.27, w * 0.14, h * 0.28);
+    ctx.fillRect(w * 0.30, topY + h * 0.27, w * 0.14, h * 0.28);
 
     // Pixelated Mosaic Head + [CENSURADO] Bar
     const headY = topY + h * 0.14;
@@ -1521,6 +1534,7 @@
     if (e.button === 2) player.ads = true;
     dragging = true;
     lastDragX = e.clientX;
+    lastDragY = e.clientY;
   });
   window.addEventListener('mouseup', (e) => {
     if (e.button === 0) mouseDownLeft = false;
@@ -1531,12 +1545,17 @@
 
   window.addEventListener('mousemove', (e) => {
     if (STATE.mode !== 'playing') return;
+    const maxPitch = canvas.height * 0.35;
     if (pointerLocked) {
       player.angle += e.movementX * (player.ads ? 0.0018 : 0.0028);
+      player.pitch = Math.max(-maxPitch, Math.min(maxPitch, player.pitch - e.movementY * (player.ads ? 0.6 : 0.95)));
     } else if (dragging) {
       const dx = e.clientX - lastDragX;
+      const dy = e.clientY - lastDragY;
       lastDragX = e.clientX;
+      lastDragY = e.clientY;
       player.angle += dx * 0.005;
+      player.pitch = Math.max(-maxPitch, Math.min(maxPitch, player.pitch - dy * 0.9));
     }
   });
 
