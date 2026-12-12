@@ -366,74 +366,130 @@
     playThrow() {
       if (!this.ctx || this.muted) return;
       const t = this.ctx.currentTime;
+      // Cartoon rubbery swoosh-whoop
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(340, t);
-      osc.frequency.exponentialRampToValueAtTime(110, t + 0.14);
-      gain.gain.setValueAtTime(0.18, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-      osc.connect(gain).connect(this.ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.16);
-    },
-    playBoing(isHeadshot) {
-      if (!this.ctx || this.muted) return;
-      const t = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = isHeadshot ? 'sine' : 'triangle';
-      const base = isHeadshot ? 320 : 180;
-      osc.frequency.setValueAtTime(base, t);
-      osc.frequency.exponentialRampToValueAtTime(base * 1.9, t + 0.06);
-      osc.frequency.exponentialRampToValueAtTime(base * 0.7, t + 0.18);
-      gain.gain.setValueAtTime(isHeadshot ? 0.28 : 0.22, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-      osc.connect(gain).connect(this.ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.21);
-    },
-    playShove() {
-      if (!this.ctx || this.muted) return;
-      const t = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(150, t);
-      osc.frequency.exponentialRampToValueAtTime(55, t + 0.16);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(220, t);
+      osc.frequency.exponentialRampToValueAtTime(680, t + 0.06);
+      osc.frequency.exponentialRampToValueAtTime(160, t + 0.16);
       gain.gain.setValueAtTime(0.22, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
       osc.connect(gain).connect(this.ctx.destination);
       osc.start(t);
       osc.stop(t + 0.18);
     },
+    playBoing(isHeadshot) {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      if (isHeadshot) {
+        // Cartoon BONK + squeaky toy + springy BOING!
+        const bonk = this.ctx.createOscillator();
+        const bonkG = this.ctx.createGain();
+        bonk.type = 'triangle';
+        bonk.frequency.setValueAtTime(520, t);
+        bonk.frequency.exponentialRampToValueAtTime(140, t + 0.09);
+        bonkG.gain.setValueAtTime(0.32, t);
+        bonkG.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+        bonk.connect(bonkG).connect(this.ctx.destination);
+        bonk.start(t);
+        bonk.stop(t + 0.11);
+
+        // Squeaky toy double chirp
+        [0.05, 0.14].forEach((offset, i) => {
+          const sq = this.ctx.createOscillator();
+          const sqG = this.ctx.createGain();
+          sq.type = 'sine';
+          sq.frequency.setValueAtTime(i === 0 ? 920 : 1180, t + offset);
+          sq.frequency.exponentialRampToValueAtTime(i === 0 ? 1550 : 780, t + offset + 0.07);
+          sqG.gain.setValueAtTime(0.22, t + offset);
+          sqG.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.08);
+          sq.connect(sqG).connect(this.ctx.destination);
+          sq.start(t + offset);
+          sq.stop(t + offset + 0.09);
+        });
+      } else {
+        // Exaggerated cartoon spring BOING-oing-oing with vibrato LFO
+        const osc = this.ctx.createOscillator();
+        const lfo = this.ctx.createOscillator();
+        const lfoGain = this.ctx.createGain();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(160, t);
+        osc.frequency.exponentialRampToValueAtTime(420, t + 0.08);
+        osc.frequency.exponentialRampToValueAtTime(210, t + 0.28);
+        lfo.frequency.value = 28;
+        lfoGain.gain.value = 55;
+        lfo.connect(lfoGain).connect(osc.frequency);
+        gain.gain.setValueAtTime(0.26, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.30);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(t); lfo.start(t);
+        osc.stop(t + 0.31); lfo.stop(t + 0.31);
+      }
+    },
+    playShove() {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      // Cartoon SLAP / WHACK (snappy noise + pitch drop)
+      const bufSize = Math.floor(this.ctx.sampleRate * 0.09);
+      const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.22));
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buf;
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.value = 1800;
+      const nGain = this.ctx.createGain();
+      nGain.gain.setValueAtTime(0.35, t);
+      nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+      noise.connect(filt).connect(nGain).connect(this.ctx.destination);
+      noise.start(t);
+
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(280, t);
+      osc.frequency.exponentialRampToValueAtTime(70, t + 0.14);
+      gain.gain.setValueAtTime(0.24, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.16);
+    },
     playHurt() {
       if (!this.ctx || this.muted) return;
       const t = this.ctx.currentTime;
+      // Cartoon slide-whistle / wah-wah drop
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(120, t);
-      osc.frequency.exponentialRampToValueAtTime(42, t + 0.22);
-      gain.gain.setValueAtTime(0.26, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-      osc.connect(gain).connect(this.ctx.destination);
+      osc.frequency.setValueAtTime(340, t);
+      osc.frequency.exponentialRampToValueAtTime(110, t + 0.24);
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.value = 900;
+      gain.gain.setValueAtTime(0.22, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+      osc.connect(filt).connect(gain).connect(this.ctx.destination);
       osc.start(t);
-      osc.stop(t + 0.25);
+      osc.stop(t + 0.27);
     },
     playPickup() {
       if (!this.ctx || this.muted) return;
       const t = this.ctx.currentTime;
-      [520, 740].forEach((freq, i) => {
+      // Cheerful cartoon powerup arpeggio
+      [523, 659, 784, 1046].forEach((freq, i) => {
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, t + i * 0.06);
-        gain.gain.setValueAtTime(0.14, t + i * 0.06);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.06 + 0.12);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t + i * 0.045);
+        gain.gain.setValueAtTime(0.18, t + i * 0.045);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.045 + 0.11);
         osc.connect(gain).connect(this.ctx.destination);
-        osc.start(t + i * 0.06);
-        osc.stop(t + i * 0.06 + 0.13);
+        osc.start(t + i * 0.045);
+        osc.stop(t + i * 0.045 + 0.12);
       });
     },
     playThunder() {
