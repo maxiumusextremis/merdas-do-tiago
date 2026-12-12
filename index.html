@@ -170,11 +170,11 @@
           <div id="hud-stamina" class="h-full bg-[#38bdf8] transition-all duration-75" style="width: 100%"></div>
         </div>
       </div>
-      <div class="px-2.5 py-1.5 rounded bg-[#0a0d10]/70 border border-white/15 text-xs flex items-center gap-2">
+      <button id="btn-hud-heal" class="pointer-events-auto px-2.5 py-1.5 rounded bg-[#0a0d10]/70 border border-[#34d399]/40 hover:bg-[#34d399]/15 active:scale-95 text-xs flex items-center gap-2 cursor-pointer">
         <span class="px-1.5 py-0.5 rounded bg-white/15 font-mono font-bold text-[11px]">Q</span>
         <span class="text-[#34d399] font-bold">✚</span>
         <span id="hud-medkits" class="font-condensed text-lg leading-none">2</span>
-      </div>
+      </button>
     </div>
 
     <!-- Bottom-Right: Ammo & Weapon -->
@@ -204,7 +204,7 @@
         <div class="flex gap-2">
           <button id="tbtn-aim" class="w-12 h-12 rounded-full bg-[#0a0d10]/75 border border-white/25 text-white text-[11px] font-bold active:scale-95">MIRAR</button>
           <button id="tbtn-reload" class="w-12 h-12 rounded-full bg-[#0a0d10]/75 border border-white/25 text-white text-sm font-bold active:scale-95">R</button>
-          <button id="tbtn-heal" class="w-12 h-12 rounded-full bg-[#0a0d10]/75 border border-[#34d399]/50 text-[#34d399] text-base font-bold active:scale-95">✚</button>
+          <button id="tbtn-heal" class="px-3 h-12 rounded-full bg-[#0a0d10]/85 border-2 border-[#34d399]/70 text-[#34d399] text-xs font-bold active:scale-95 shadow-[0_0_12px_rgba(52,211,153,0.35)]">✚ CURA</button>
         </div>
         <div class="flex items-center gap-3">
           <button id="tbtn-shove" class="w-14 h-14 rounded-full bg-[#0a0d10]/80 border border-white/25 text-white text-xs font-bold active:scale-95">CHAPADA</button>
@@ -1944,6 +1944,9 @@
   document.getElementById('tbtn-reload').addEventListener('touchstart', (e) => { e.preventDefault(); startReload(); }, { passive: false });
   document.getElementById('tbtn-shove').addEventListener('touchstart', (e) => { e.preventDefault(); doShove(); }, { passive: false });
   document.getElementById('tbtn-heal').addEventListener('touchstart', (e) => { e.preventDefault(); startHeal(); }, { passive: false });
+  document.getElementById('tbtn-heal').addEventListener('click', () => startHeal());
+  document.getElementById('btn-hud-heal')?.addEventListener('touchstart', (e) => { e.preventDefault(); startHeal(); }, { passive: false });
+  document.getElementById('btn-hud-heal')?.addEventListener('click', () => startHeal());
 
   // Main Loop
   let lastT = performance.now();
