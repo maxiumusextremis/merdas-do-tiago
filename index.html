@@ -240,8 +240,14 @@
     <p class="max-w-lg text-xs sm:text-sm text-[#cbd5e1] mb-7 leading-relaxed">
       Um jogo em que tens que sobreviver a vagas de mulheres loucas por te comer. O ano é 2056, um vírus espalhou-se pela Terra e transformou as mulheres para sempre: Ficaram com a cabeça no pipi e o pipi na cabeça. Em vez de balas, atira <span class="text-[#ff79a8] font-semibold">dildos giratórios</span> de silicone para as exterminar e salvar o Mundo.
     </p>
-    <button id="btn-deploy" class="btn-deploy px-10 py-3.5 rounded font-condensed text-2xl tracking-[0.18em] text-white uppercase cursor-pointer">
-      COMEÇAR
+    <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 mb-4 w-full max-w-sm">
+      <input id="input-username" type="text" maxlength="16" placeholder="O teu username (ex: Rui)" class="w-full sm:w-52 px-3.5 py-2.5 rounded bg-[#0a0d10]/85 border border-white/20 focus:border-[#ff3b7f] focus:outline-none text-sm text-white placeholder-white/40 text-center sm:text-left" />
+      <button id="btn-deploy" class="btn-deploy w-full sm:w-auto px-8 py-2.5 rounded font-condensed text-2xl tracking-[0.18em] text-white uppercase cursor-pointer">
+        COMEÇAR
+      </button>
+    </div>
+    <button id="btn-show-lb" class="mb-4 px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold tracking-wider text-[#f8b4cb] cursor-pointer">
+      🏆 VER LEADERBOARD
     </button>
     <div class="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1.5 text-xs text-white/60">
       <div><span class="text-white font-semibold">WASD</span> Mover</div>
@@ -286,9 +292,25 @@
         <div id="go-score" class="font-condensed text-3xl text-[#f4f2ea]">0</div>
       </div>
     </div>
+    <div class="w-full max-w-sm mb-5 bg-[#0a0d10]/80 border border-white/15 rounded-lg p-3 text-left">
+      <div class="text-xs font-bold tracking-widest text-[#ff79a8] uppercase mb-2 text-center">🏆 TOP LEADERBOARD</div>
+      <div id="go-leaderboard" class="space-y-1 text-xs max-h-40 overflow-y-auto"></div>
+    </div>
     <button id="btn-retry" class="btn-deploy px-10 py-3 rounded font-condensed text-2xl tracking-[0.18em] text-white uppercase cursor-pointer">
       TENTAR DE NOVO
     </button>
+  </div>
+
+  <!-- Leaderboard Modal -->
+  <div id="overlay-leaderboard" class="fixed inset-0 z-40 hidden flex-col items-center justify-center bg-[#0a0d10]/90 backdrop-blur-sm p-6 text-center">
+    <div class="w-full max-w-md bg-[#121821] border border-white/15 rounded-xl p-5 shadow-2xl">
+      <h2 class="font-condensed text-3xl tracking-widest text-[#f4f2ea] mb-1">🏆 LEADERBOARD</h2>
+      <p class="text-[11px] text-white/50 mb-4">Melhores pontuações registadas neste dispositivo</p>
+      <div id="modal-leaderboard" class="space-y-1.5 text-xs text-left max-h-64 overflow-y-auto mb-5"></div>
+      <button id="btn-close-lb" class="btn-deploy px-8 py-2 rounded font-condensed text-lg tracking-widest text-white uppercase cursor-pointer">
+        FECHAR
+      </button>
+    </div>
   </div>
 
 <script>
@@ -1057,6 +1079,47 @@
     updateHUD();
   }
 
+  function getLeaderboard() {
+    try {
+      return JSON.parse(localStorage.getItem('merdasTiagoLeaderboard') || '[]');
+    } catch { return []; }
+  }
+
+  function saveToLeaderboard(name, score, kills, wave) {
+    const lb = getLeaderboard();
+    const entry = { name: name || 'Anónimo', score, kills, wave, ts: Date.now() };
+    lb.push(entry);
+    lb.sort((a, b) => b.score - a.score || b.kills - a.kills);
+    const top = lb.slice(0, 10);
+    localStorage.setItem('merdasTiagoLeaderboard', JSON.stringify(top));
+    return { top, ts: entry.ts };
+  }
+
+  function renderLeaderboardInto(elId, highlightTs = null) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const lb = getLeaderboard();
+    if (!lb.length) {
+      el.innerHTML = '<div class="text-center text-white/45 py-4">Ainda sem pontuações. Joga a primeira ronda!</div>';
+      return;
+    }
+    el.innerHTML = lb.map((r, i) => {
+      const medal = i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : `#${i + 1}`));
+      const hi = highlightTs && r.ts === highlightTs ? 'bg-[#ff3b7f]/25 border-[#ff3b7f]/60' : 'bg-white/5 border-white/10';
+      return `<div class="flex items-center justify-between px-2.5 py-1.5 rounded border ${hi}">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-6 text-center font-bold">${medal}</span>
+          <span class="font-semibold text-white truncate">${String(r.name).replace(/</g, '&lt;')}</span>
+        </div>
+        <div class="flex items-center gap-3 font-mono text-[11px] shrink-0">
+          <span class="text-[#ff79a8] font-bold">${r.score} pts</span>
+          <span class="text-white/60">${r.kills}☠</span>
+          <span class="text-white/45">W${String(r.wave).padStart(2, '0')}</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
   function endGame() {
     STATE.mode = 'gameover';
     if (document.pointerLockElement) document.exitPointerLock();
@@ -1064,6 +1127,10 @@
       STATE.bestKills = STATE.kills;
       localStorage.setItem('pinkRainBest', String(STATE.bestKills));
     }
+    const uname = (document.getElementById('input-username')?.value || localStorage.getItem('merdasTiagoUser') || 'Anónimo').trim();
+    const { ts } = saveToLeaderboard(uname, STATE.score, STATE.kills, STATE.wave);
+    renderLeaderboardInto('go-leaderboard', ts);
+
     document.getElementById('hud').classList.add('hidden');
     document.getElementById('go-wave').textContent = String(STATE.wave).padStart(2, '0');
     document.getElementById('go-kills').textContent = STATE.kills;
@@ -1576,7 +1643,28 @@
     document.getElementById('best-score-start').textContent = `MELHOR REGISTO: ${STATE.bestKills} ELIMINAÇÕES`;
   }
 
+  const usernameInput = document.getElementById('input-username');
+  if (usernameInput) {
+    usernameInput.value = localStorage.getItem('merdasTiagoUser') || '';
+    usernameInput.addEventListener('input', () => {
+      localStorage.setItem('merdasTiagoUser', usernameInput.value.trim());
+    });
+  }
+
+  document.getElementById('btn-show-lb')?.addEventListener('click', () => {
+    renderLeaderboardInto('modal-leaderboard');
+    document.getElementById('overlay-leaderboard').classList.remove('hidden');
+    document.getElementById('overlay-leaderboard').classList.add('flex');
+  });
+  document.getElementById('btn-close-lb')?.addEventListener('click', () => {
+    document.getElementById('overlay-leaderboard').classList.add('hidden');
+    document.getElementById('overlay-leaderboard').classList.remove('flex');
+  });
+
   function startPlay() {
+    if (usernameInput && usernameInput.value.trim()) {
+      localStorage.setItem('merdasTiagoUser', usernameInput.value.trim());
+    }
     AudioSys.init();
     document.getElementById('overlay-start').classList.add('hidden');
     document.getElementById('overlay-gameover').classList.add('hidden');
