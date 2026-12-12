@@ -2,7 +2,7 @@
 <html lang="pt">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>MERDAS DO TIAGO | O Rui fode isto tudo</title>
   <meta name="description" content="Uma merecida homenagem ao Rui. Ano 2056: sobrevive às vagas de mulheres loucas e salva o Mundo!" />
   <meta property="og:type" content="website" />
@@ -73,10 +73,18 @@
         transform: scale(0.82);
         transform-origin: bottom right;
       }
+      #overlay-start {
+        justify-content: flex-start !important;
+        padding-top: max(12px, env(safe-area-inset-top)) !important;
+        padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+      }
+      #overlay-start h1 { font-size: 2.4rem !important; }
+      #overlay-start p { margin-bottom: 0.75rem !important; font-size: 0.75rem !important; }
+      #overlay-start .btn-deploy { padding: 0.5rem 2rem !important; font-size: 1.25rem !important; }
     }
-    #rotate-overlay { display: none; }
+    #rotate-tip { display: none; }
     @media (orientation: portrait) and (pointer: coarse) {
-      #rotate-overlay { display: flex !important; }
+      #rotate-tip { display: inline-flex; }
     }
   </style>
 </head>
@@ -207,7 +215,11 @@
   </div>
 
   <!-- Title / Start Overlay -->
-  <div id="overlay-start" class="fixed inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-[#0a0d10]/65 via-[#0a0d10]/55 to-[#0a0d10]/85 p-6 text-center">
+  <div id="overlay-start" class="fixed inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-[#0a0d10]/65 via-[#0a0d10]/55 to-[#0a0d10]/85 p-5 text-center overflow-y-auto">
+    <div id="rotate-tip" class="mb-3 items-center gap-2 px-3 py-1 rounded-full bg-[#ff3b7f]/20 border border-[#ff3b7f]/45 text-[11px] text-[#fbcfe8]">
+      <span>📱↻</span>
+      <span>Recomendado: roda o telemóvel para a horizontal</span>
+    </div>
     <div class="mb-2 flex items-center gap-3 text-xs tracking-[0.3em] text-[#cbd5e1]/80 uppercase">
       <span>ELAS ANDAM LOUCAS</span>
       <span class="w-1.5 h-1.5 rounded-full bg-[#ff3b7f]"></span>
@@ -277,17 +289,6 @@
     <button id="btn-retry" class="btn-deploy px-10 py-3 rounded font-condensed text-2xl tracking-[0.18em] text-white uppercase cursor-pointer">
       TENTAR DE NOVO
     </button>
-  </div>
-
-  <!-- Force Landscape Overlay (Mobile Portrait) -->
-  <div id="rotate-overlay" class="fixed inset-0 z-50 flex-col items-center justify-center bg-[#0a0d10]/95 backdrop-blur-md p-8 text-center">
-    <div class="text-5xl mb-4 animate-bounce">📱↻</div>
-    <h2 class="font-condensed text-4xl tracking-wider text-[#f4f2ea] uppercase mb-2">
-      RODA O TELEMÓVEL
-    </h2>
-    <p class="text-sm text-[#cbd5e1] max-w-xs leading-relaxed">
-      Coloca o telemóvel na <span class="text-[#ff5c93] font-semibold">horizontal</span> para jogar <span class="font-semibold text-white">MERDAS DO TIAGO</span> com a melhor jogabilidade.
-    </p>
   </div>
 
 <script>
@@ -847,7 +848,6 @@
       return;
     }
     if (STATE.mode !== 'playing') return;
-    if (window.matchMedia('(orientation: portrait) and (pointer: coarse)').matches) return;
 
     // Timers
     if (player.throwCooldown > 0) player.throwCooldown -= dt;
@@ -1560,11 +1560,16 @@
 
   // ==================== INPUT & UI EVENTS ====================
   function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    const vv = window.visualViewport;
+    const w = vv ? Math.floor(vv.width) : window.innerWidth;
+    const h = vv ? Math.floor(vv.height) : window.innerHeight;
+    canvas.width = w;
+    canvas.height = h;
+    document.body.style.height = `${h}px`;
   }
   window.addEventListener('resize', resize);
-  window.addEventListener('orientationchange', () => setTimeout(resize, 150));
+  window.visualViewport?.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 180));
   resize();
 
   if (STATE.bestKills > 0) {
