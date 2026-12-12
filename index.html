@@ -37,6 +37,30 @@
       box-shadow: inset 0 0 120px rgba(180, 10, 30, 0);
       transition: box-shadow 0.15s ease-out;
     }
+    @media (orientation: landscape) and (max-height: 520px) {
+      #touch-stick-base {
+        bottom: 16px !important;
+        left: 20px !important;
+        width: 96px !important;
+        height: 96px !important;
+      }
+      #touch-actions {
+        bottom: 16px !important;
+        right: 20px !important;
+      }
+      #hud-bottom-left {
+        bottom: 10px !important;
+        left: 132px !important;
+        transform: scale(0.82);
+        transform-origin: bottom left;
+      }
+      #hud-bottom-right {
+        bottom: 10px !important;
+        right: 175px !important;
+        transform: scale(0.82);
+        transform-origin: bottom right;
+      }
+    }
   </style>
 </head>
 <body>
@@ -102,7 +126,7 @@
     <div id="action-prompt" class="absolute bottom-24 left-1/2 -translate-x-1/2 text-xs font-bold tracking-widest uppercase px-3 py-1 rounded bg-[#0a0d10]/75 border border-white/15 hidden"></div>
 
     <!-- Bottom-Left: HP, Stamina, Medkits -->
-    <div class="absolute bottom-5 left-5 flex items-end gap-4">
+    <div id="hud-bottom-left" class="absolute bottom-5 left-5 flex items-end gap-4">
       <div>
         <div class="flex items-baseline gap-2">
           <span id="hud-hp" class="font-condensed text-4xl leading-none text-[#f4f2ea]">100</span>
@@ -129,7 +153,7 @@
     </div>
 
     <!-- Bottom-Right: Ammo & Weapon -->
-    <div class="absolute bottom-5 right-5 text-right">
+    <div id="hud-bottom-right" class="absolute bottom-5 right-5 text-right">
       <div class="flex items-baseline justify-end gap-1.5">
         <span id="hud-mag" class="font-condensed text-4xl leading-none text-[#f4f2ea]">12</span>
         <span class="text-white/40 font-condensed text-2xl">/</span>
@@ -151,7 +175,7 @@
       </div>
 
       <!-- Right Action Buttons -->
-      <div class="pointer-events-auto absolute bottom-28 right-5 flex flex-col items-end gap-2.5 touch-none">
+      <div id="touch-actions" class="pointer-events-auto absolute bottom-28 right-5 flex flex-col items-end gap-2.5 touch-none">
         <div class="flex gap-2">
           <button id="tbtn-aim" class="w-12 h-12 rounded-full bg-[#0a0d10]/75 border border-white/25 text-white text-[11px] font-bold active:scale-95">MIRAR</button>
           <button id="tbtn-reload" class="w-12 h-12 rounded-full bg-[#0a0d10]/75 border border-white/25 text-white text-sm font-bold active:scale-95">R</button>
@@ -1511,6 +1535,7 @@
     canvas.height = window.innerHeight;
   }
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 150));
   resize();
 
   if (STATE.bestKills > 0) {
